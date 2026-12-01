@@ -126,7 +126,7 @@ class FileEditComponent extends Component
     {
         if ($this->replacedPreviewFile) {
             if ($this->replacedPreviewFile->mediaId) {
-                app(FileApplication::class)->replaceMedia($this->replacedPreviewFile->mediaId, $this->previewFile->toUploadedFile());
+                app(FileApplication::class)->replaceMediaFromPath($this->replacedPreviewFile->mediaId, $this->previewFile->tempPath, $this->previewFile->filename);
                 $this->previewFile = PreviewFile::fromAsset(Asset::find($this->replacedPreviewFile->mediaId));
             } else {
                 $this->previewFile->id = $this->replacedPreviewFile->id;

@@ -2,7 +2,6 @@
 
 namespace Thinktomorrow\Chief\Forms\App\Actions;
 
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Thinktomorrow\AssetLibrary\Application\AddAsset;
@@ -90,10 +89,8 @@ class SaveFileField
         foreach ($values as $value) {
             $filename = $this->sluggifyFilename($value['originalName']);
 
-            $uploadedFile = new UploadedFile($value['path'], $filename, $value['mimeType']);
-
             $asset = $this->createAsset
-                ->uploadedFile($uploadedFile)
+                ->path($value['path'])
                 ->filename($filename)
                 ->save($this->getDisk(), $this->getAssetType());
 

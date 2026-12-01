@@ -167,6 +167,18 @@ class FileFieldEditTest extends ChiefTestCase
             ->assertDispatched('assetUpdated-xxx');
     }
 
+    public function test_it_replaces_field_media_with_a_temporary_livewire_upload(): void
+    {
+        $asset = app(CreateAsset::class)->uploadedFile(UploadedFile::fake()->image('original.png'))->save();
+        app(AddAsset::class)->handle($this->model, $asset, 'thumb', 'nl', 0, []);
+        $this->livewireInstance
+            ->call('open', ['previewfile' => PreviewFile::fromAsset($asset)])
+            ->set('file', UploadedFile::fake()->image('replacement.png'))
+            ->call('submit');
+
+        $this->assertSame('replacement.png', $this->model->fresh()->asset('thumb', 'nl')->getFileName());
+    }
+
     public function test_it_can_rename_a_file_associated_with_an_unregistered_menu_item_resource(): void
     {
         $menu = Menu::create(['type' => 'main']);

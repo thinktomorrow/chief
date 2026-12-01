@@ -86,6 +86,24 @@ class FileApplication
             ->uploadedFile($uploadedFile)
             ->save();
 
+        $this->replaceMediaWithAsset($existingAsset, $newAsset);
+    }
+
+    public function replaceMediaFromPath(string $assetId, string $path, string $filename): void
+    {
+        /** @var Asset $existingAsset */
+        $existingAsset = Asset::find($assetId);
+
+        $newAsset = $this->createAsset
+            ->path($path)
+            ->filename($filename)
+            ->save();
+
+        $this->replaceMediaWithAsset($existingAsset, $newAsset);
+    }
+
+    private function replaceMediaWithAsset(Asset $existingAsset, AssetContract $newAsset): void
+    {
         $this->replaceMedia->handle($existingAsset->getFirstMedia(), $newAsset->getFirstMedia());
 
         $existingAsset->touch('updated_at');

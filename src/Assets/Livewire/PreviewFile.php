@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Wireable;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Thinktomorrow\AssetLibrary\Asset;
 use Thinktomorrow\AssetLibrary\AssetContract;
 use Thinktomorrow\AssetLibrary\AssetType\AssetTypeFactory;
@@ -259,11 +258,6 @@ class PreviewFile implements Wireable
     public function getBaseName(): string
     {
         return FileHelper::getBaseName($this->filename);
-    }
-
-    public function toUploadedFile(): UploadedFile
-    {
-        return new UploadedFile($this->tempPath, $this->filename, $this->mimeType);
     }
 
     public function toLivewire()

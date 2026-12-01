@@ -118,4 +118,15 @@ class FileEditTest extends ChiefTestCase
         // Check if the fieldValues match after submit
         $this->livewireInstance->assertDispatched('assetUpdated-xxx', $previewFile->toLivewire());
     }
+
+    public function test_it_replaces_media_with_a_temporary_livewire_upload(): void
+    {
+        $asset = app(CreateAsset::class)->uploadedFile(UploadedFile::fake()->image('original.png'))->save();
+        $this->livewireInstance
+            ->call('open', ['previewfile' => PreviewFile::fromAsset($asset)])
+            ->set('file', UploadedFile::fake()->image('replacement.png'))
+            ->call('submit');
+
+        $this->assertSame('replacement.png', $asset->fresh()->getFileName());
+    }
 }

@@ -5,6 +5,8 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
 ## Unreleased
 
+- Fixed: spatie/media-library 11.15 now requires valid http uploadedFile. This requires livewire uploads to go via path
+  and no longer via a constructed UploadedFile object.
 - Fixed: default table sorting was not persisted when using scoped filters
 - Added: Fragments can now be moved by admin to different parents or root position in the context.
 - Changed: Boolean fields now save checked and unchecked values as `true` and `false` by default, including values

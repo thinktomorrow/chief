@@ -2,7 +2,6 @@
 
 namespace Thinktomorrow\Chief\Assets\App;
 
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Thinktomorrow\AssetLibrary\Application\CreateAsset;
 
@@ -24,10 +23,8 @@ class StoreFiles
 
             $filename = $this->sluggifyFilename($fileInput['originalName']);
 
-            $uploadedFile = new UploadedFile($fileInput['path'], $filename, $fileInput['mimeType']);
-
             $this->createAsset
-                ->uploadedFile($uploadedFile)
+                ->path($fileInput['path'])
                 ->filename($filename)
                 ->save($this->getDisk());
         }
