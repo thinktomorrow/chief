@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Thinktomorrow\Chief\Plugins\Messages\Models;
+
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Thinktomorrow\Chief\Admin\Users\User;
+use Thinktomorrow\DynamicAttributes\HasDynamicAttributes;
+
+class Message extends Model
+{
+    use HasDynamicAttributes;
+
+    protected $table = 'chief_messages';
+
+    protected $guarded = [];
+
+    protected $casts = [
+        'permissions' => 'array',
+        'presentations' => 'array',
+        'dismissible' => 'boolean',
+        'revision' => 'integer',
+        'starts_at' => 'immutable_datetime',
+        'expires_at' => 'immutable_datetime',
+    ];
+
+    protected array $dynamicKeys = ['*'];
+
+    protected array $dynamicKeysBlacklist = [
+        'id',
+        'source',
+        'external_id',
+        'type',
+        'status',
+        'permissions',
+        'severity',
+        'title',
+        'dismissible',
+        'revision',
+        'presentations',
+        'starts_at',
+        'expires_at',
+        'created_at',
+        'updated_at',
+    ];
+
+    /**
+     * The start is inclusive; expiration is exclusive, so a message
+     * is no longer visible at its exact expiration time.
+     */
+    public function isVisibleAt(DateTimeInterface $date): bool
+    {
+        return $this->isActive()
+            && ! $this->isScheduled($date)
+            && ! $this->isExpired($date);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
+    }
+
+    public function isScheduled(?DateTimeInterface $date = null): bool
+    {
+        $date = $date === null ? CarbonImmutable::now() : CarbonImmutable::instance($date);
+
+        return $this->starts_at !== null && $date->lessThan($this->starts_at);
+    }
+
+    public function isExpired(?DateTimeInterface $date = null): bool
+    {
+        $date = $date === null ? CarbonImmutable::now() : CarbonImmutable::instance($date);
+
+        return $this->expires_at !== null && $date->greaterThanOrEqualTo($this->expires_at);
+    }
+
+    protected function dynamicDocumentKey(): string
+    {
+        return 'data';
+    }
+
+    public function scopeVisibleAt(Builder $query, DateTimeInterface $at): Builder
+    {
+        return $query
+            ->where('status', 'active')
+            ->where(fn (Builder $query) => $query
+                ->whereNull('starts_at')
+                ->orWhere('starts_at', '<=', $at))
+            ->where(fn (Builder $query) => $query
+                ->whereNull('expires_at')
+                ->orWhere('expires_at', '>', $at));
+    }
+
+    public function scopeNotDismissedBy(Builder $query, User $user): void
+    {
+        $query->whereNotExists(function (QueryBuilder $interaction) use ($user): void {
+            $interaction->selectRaw('1')
+                ->from('chief_message_interactions')
+                ->whereColumn('chief_message_interactions.message_id', 'chief_messages.id')
+                ->whereColumn('chief_message_interactions.revision', 'chief_messages.revision')
+                ->where('chief_message_interactions.user_id', $user->getKey())
+                ->whereNotNull('chief_message_interactions.dismissed_at');
+        });
+    }
+}

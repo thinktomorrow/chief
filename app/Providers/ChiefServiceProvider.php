@@ -54,6 +54,7 @@ use Thinktomorrow\Chief\Managers\Register\Registry;
 use Thinktomorrow\Chief\Menu\App\Actions\ProjectModelData;
 use Thinktomorrow\Chief\Menu\MenuServiceProvider;
 use Thinktomorrow\Chief\Models\ModelsServiceProvider;
+use Thinktomorrow\Chief\Plugins\Messages\MessagesServiceProvider;
 use Thinktomorrow\Chief\Shared\AdminEnvironment;
 use Thinktomorrow\Chief\Sites\SitesServiceProvider;
 use Thinktomorrow\Chief\Table\TableServiceProvider;
@@ -261,6 +262,8 @@ class ChiefServiceProvider extends ServiceProvider
         (new FragmentsServiceProvider($this->app))->register();
         (new ModelsServiceProvider($this->app))->register();
         (new MenuServiceProvider($this->app))->register();
+
+        $this->app->register(MessagesServiceProvider::class);
 
         Relation::morphMap(['chiefuser' => User::class]);
 
