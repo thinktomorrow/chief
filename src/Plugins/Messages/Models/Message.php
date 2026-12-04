@@ -79,6 +79,11 @@ class Message extends Model
         return $this->expires_at !== null && $date->greaterThanOrEqualTo($this->expires_at);
     }
 
+    public function isExternal(): bool
+    {
+        return $this->source !== 'local' || $this->external_id !== null;
+    }
+
     protected function dynamicDocumentKey(): string
     {
         return 'data';
@@ -106,5 +111,20 @@ class Message extends Model
                 ->where('chief_message_interactions.user_id', $user->getKey())
                 ->whereNotNull('chief_message_interactions.dismissed_at');
         });
+    }
+
+    public function renew(): void
+    {
+        $this->revision++;
+    }
+
+    public function activate(): void
+    {
+        $this->status = 'active';
+    }
+
+    public function deactivate(): void
+    {
+        $this->status = 'inactive';
     }
 }

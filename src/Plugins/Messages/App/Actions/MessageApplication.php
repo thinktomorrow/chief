@@ -8,6 +8,8 @@ use DateTimeInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Thinktomorrow\Chief\Admin\Users\User;
 use Thinktomorrow\Chief\Plugins\Messages\App\Queries\VisibleMessages;
+use Thinktomorrow\Chief\Plugins\Messages\Events\MessageActivated;
+use Thinktomorrow\Chief\Plugins\Messages\Events\MessageRenewed;
 use Thinktomorrow\Chief\Plugins\Messages\Models\Message;
 use Thinktomorrow\Chief\Plugins\Messages\Models\MessageInteraction;
 
@@ -59,6 +61,34 @@ class MessageApplication
 
         $interaction->dismiss($command->dismissedAt);
         $interaction->save();
+    }
+
+    public function renewMessage(RenewMessage $command): void
+    {
+        $message = Message::findOrFail($command->messageId);
+
+        if ($message->isExternal()) {
+            throw new AuthorizationException('This message is managed outside Chief.');
+        }
+
+        $message->renew();
+        $message->save();
+
+        event(new MessageRenewed($message->id));
+    }
+
+    public function activateMessage(ActivateMessage $command): void
+    {
+        $message = Message::findOrFail($command->messageId);
+
+        if ($message->isExternal()) {
+            throw new AuthorizationException('This message is managed outside Chief.');
+        }
+
+        $message->activate();
+        $message->save();
+
+        event(new MessageActivated($message->id));
     }
 
     private function assertMessageIsVisible(string $placement, User $user, Message $message, DateTimeInterface $at): void
