@@ -7,6 +7,7 @@ namespace Thinktomorrow\Chief\Plugins\Messages\Tests\App;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Thinktomorrow\Chief\Admin\Authorization\Permission;
+use Thinktomorrow\Chief\Plugins\Messages\App\Actions\DismissMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Actions\MarkMessageAsSeen;
 use Thinktomorrow\Chief\Plugins\Messages\App\Actions\MessageApplication;
 use Thinktomorrow\Chief\Plugins\Messages\Models\Message;
@@ -157,5 +158,40 @@ final class MarkMessageAsSeenTest extends ChiefTestCase
         );
 
         $this->assertSame(0, MessageInteraction::count());
+    }
+
+    public function test_a_delayed_seen_command_after_dismissal_is_a_no_op(): void
+    {
+        $message = Message::create([
+            'type' => 'announcement',
+            'status' => 'active',
+            'title' => 'Nieuwe versie',
+            'presentations' => [['placement' => 'admin.banner', 'type' => 'banner']],
+        ])->refresh();
+
+        $user = $this->fakeUser();
+        $dismissedAt = CarbonImmutable::parse('2026-12-10 09:00:00');
+        $application = app(MessageApplication::class);
+
+        $application->dismissMessage(new DismissMessage(
+            $message->id,
+            $user->id,
+            'admin.banner',
+            $dismissedAt,
+            $message->revision,
+        ));
+
+        // The message has already disappeared when its delayed seen signal arrives.
+        $application->markMessageAsSeen(new MarkMessageAsSeen(
+            $message->id,
+            $user->id,
+            'admin.banner',
+            $dismissedAt->addSecond(),
+            $message->revision,
+        ));
+
+        $this->assertSame(1, MessageInteraction::count());
+        $this->assertEquals($dismissedAt, MessageInteraction::sole()->dismissed_at);
+        $this->assertNull(MessageInteraction::sole()->seen_at);
     }
 }

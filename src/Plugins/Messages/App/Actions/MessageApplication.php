@@ -32,6 +32,13 @@ class MessageApplication
             return;
         }
 
+        // A delayed seen signal must not revive an interaction after dismissal.
+        if (MessageInteraction::forPresentedMessage($reference)
+            ->whereNotNull('dismissed_at')
+            ->exists()) {
+            return;
+        }
+
         $this->assertMessageIsVisible($reference->placement, $user, $message, $command->seenAt);
 
         $interaction = MessageInteraction::firstOrCreateForPresentedMessage($reference);

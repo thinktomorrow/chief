@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Thinktomorrow\Chief\Plugins\Messages\App\Actions;
+namespace Thinktomorrow\Chief\Plugins\Messages\App\External;
 
 use Thinktomorrow\Chief\Plugins\Messages\Events\MessageCreated;
 use Thinktomorrow\Chief\Plugins\Messages\Events\MessageUpdated;
@@ -12,7 +12,10 @@ class ExternalMessageApplication
 {
     public function upsertExternalMessage(UpsertExternalMessage $command): void
     {
-        if ($command->source === 'local' || $command->externalId === '' || $command->revision < 1) {
+        if ($command->source === 'local'
+            || trim($command->source) === ''
+            || trim($command->externalId) === ''
+            || $command->revision < 1) {
             throw new \InvalidArgumentException('An external message needs a source, external ID and revision.');
         }
 
@@ -39,6 +42,7 @@ class ExternalMessageApplication
             'permissions' => $command->permissions,
             'dismissible' => $command->dismissible,
             'severity' => $command->severity,
+            // data: external data updates individual keys; omitted keys remain part of the message.
             'data' => $command->data,
         ]);
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Thinktomorrow\Chief\Plugins\Messages\App\Actions;
+namespace Thinktomorrow\Chief\Plugins\Messages\App\External;
 
 use DateTimeInterface;
 use Thinktomorrow\Chief\Plugins\Messages\Models\MessageStatus;

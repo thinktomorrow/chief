@@ -6,8 +6,8 @@ namespace Thinktomorrow\Chief\Plugins\Messages\Tests\App;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
-use Thinktomorrow\Chief\Plugins\Messages\App\Actions\ExternalMessageApplication;
-use Thinktomorrow\Chief\Plugins\Messages\App\Actions\UpsertExternalMessage;
+use Thinktomorrow\Chief\Plugins\Messages\App\External\ExternalMessageApplication;
+use Thinktomorrow\Chief\Plugins\Messages\App\External\UpsertExternalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Queries\VisibleMessages;
 use Thinktomorrow\Chief\Plugins\Messages\Events\MessageCreated;
 use Thinktomorrow\Chief\Plugins\Messages\Events\MessageUpdated;
@@ -228,5 +228,69 @@ final class UpsertExternalMessageTest extends ChiefTestCase
                 ->contains('id', $message->id)
         );
         Event::assertDispatchedTimes(MessageUpdated::class, 1);
+    }
+
+    public function test_an_external_data_patch_preserves_omitted_keys(): void
+    {
+        $application = app(ExternalMessageApplication::class);
+
+        $application->upsertExternalMessage(new UpsertExternalMessage(
+            source: 'hub',
+            externalId: 'release-2026-12',
+            type: 'announcement',
+            title: 'Nieuwe Chief-versie',
+            presentations: [['placement' => 'admin.banner', 'type' => 'banner']],
+            revision: 1,
+            status: 'active',
+            data: [
+                'url' => '/oude-release',
+                'link_label' => 'Bekijk de release notes',
+            ],
+        ));
+
+        $application->upsertExternalMessage(new UpsertExternalMessage(
+            source: 'hub',
+            externalId: 'release-2026-12',
+            type: 'announcement',
+            title: 'Nieuwe Chief-versie',
+            presentations: [['placement' => 'admin.banner', 'type' => 'banner']],
+            revision: 1,
+            status: 'active',
+            data: ['url' => '/nieuwe-release'],
+        ));
+
+        $this->assertSame(
+            [
+                'url' => '/nieuwe-release',
+                'link_label' => 'Bekijk de release notes',
+            ],
+            Message::sole()->rawDynamicValues(),
+        );
+    }
+
+    public function test_an_external_message_requires_a_non_empty_source_and_external_id(): void
+    {
+        foreach ([
+            ['', 'release-2026-12'],
+            ['hub', '   '],
+        ] as [$source, $externalId]) {
+            try {
+                app(ExternalMessageApplication::class)->upsertExternalMessage(
+                    new UpsertExternalMessage(
+                        source: $source,
+                        externalId: $externalId,
+                        type: 'announcement',
+                        title: 'Nieuwe Chief-versie',
+                        presentations: [['placement' => 'admin.banner', 'type' => 'banner']],
+                        revision: 1,
+                        status: 'active',
+                    )
+                );
+
+                $this->fail('An external message needs a source and external ID.');
+            } catch (\InvalidArgumentException) {
+                $this->assertSame(0, Message::count());
+            }
+        }
     }
 }
