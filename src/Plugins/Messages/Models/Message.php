@@ -6,6 +6,7 @@ namespace Thinktomorrow\Chief\Plugins\Messages\Models;
 
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -120,11 +121,59 @@ class Message extends Model
 
     public function activate(): void
     {
-        $this->status = 'active';
+        $this->status = MessageStatus::Active->value;
     }
 
     public function deactivate(): void
     {
-        $this->status = 'inactive';
+        $this->status = MessageStatus::Inactive->value;
+    }
+
+    public function archive(): void
+    {
+        $this->status = MessageStatus::Archived->value;
+    }
+
+    /**
+     * Used by the application methods like create,update,upsertExternal
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    public function persistMessage(array $changes): bool
+    {
+        foreach ($changes as $field => $value) {
+            $this->{$field} = $value;
+        }
+
+        $this->assertValidActivePeriod();
+
+        if ($this->exists && ! $this->isDirty()) {
+            return false;
+        }
+
+        $this->save();
+
+        return true;
+    }
+
+    public function assertCanBeDeleted(): void
+    {
+        // An active message cannot be deleted
+        if (! in_array($this->status, [
+            MessageStatus::Inactive->value,
+            MessageStatus::Archived->value,
+        ], true)) {
+            throw new DomainException('An active message cannot be deleted.');
+        }
+    }
+
+    public function assertValidActivePeriod(): void
+    {
+        // A message needs a positive display window when both bounds are set.
+        if ($this->starts_at !== null
+            && $this->expires_at !== null
+            && $this->expires_at->lessThanOrEqualTo($this->starts_at)) {
+            throw new DomainException('A message must expire after it starts.');
+        }
     }
 }

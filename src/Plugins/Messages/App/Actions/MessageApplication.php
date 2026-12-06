@@ -9,8 +9,12 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Thinktomorrow\Chief\Admin\Users\User;
 use Thinktomorrow\Chief\Plugins\Messages\App\Queries\VisibleMessages;
 use Thinktomorrow\Chief\Plugins\Messages\Events\MessageActivated;
+use Thinktomorrow\Chief\Plugins\Messages\Events\MessageArchived;
+use Thinktomorrow\Chief\Plugins\Messages\Events\MessageCreated;
 use Thinktomorrow\Chief\Plugins\Messages\Events\MessageDeactivated;
+use Thinktomorrow\Chief\Plugins\Messages\Events\MessageDeleted;
 use Thinktomorrow\Chief\Plugins\Messages\Events\MessageRenewed;
+use Thinktomorrow\Chief\Plugins\Messages\Events\MessageUpdated;
 use Thinktomorrow\Chief\Plugins\Messages\Models\Message;
 use Thinktomorrow\Chief\Plugins\Messages\Models\MessageInteraction;
 
@@ -104,6 +108,76 @@ class MessageApplication
         $message->save();
 
         event(new MessageDeactivated($message->id));
+    }
+
+    public function archiveMessage(ArchiveMessage $command): void
+    {
+        $message = Message::findOrFail($command->messageId);
+
+        if ($message->isExternal()) {
+            throw new AuthorizationException('This message is managed outside Chief.');
+        }
+
+        $message->archive();
+        $message->save();
+
+        event(new MessageArchived($message->id));
+    }
+
+    public function deleteMessage(DeleteMessage $command): void
+    {
+        $message = Message::findOrFail($command->messageId);
+
+        if ($message->isExternal()) {
+            throw new AuthorizationException('This message is managed outside Chief.');
+        }
+
+        $message->assertCanBeDeleted();
+
+        $message->delete();
+
+        event(new MessageDeleted($message->id));
+    }
+
+    public function createMessage(CreateMessage $command): void
+    {
+        $message = new Message;
+
+        $message->persistMessage([
+            'type' => $command->type,
+            'title' => $command->title,
+            'presentations' => $command->presentations,
+            'starts_at' => $command->startsAt,
+            'expires_at' => $command->expiresAt,
+            'permissions' => $command->permissions,
+            'dismissible' => $command->dismissible,
+            'severity' => $command->severity,
+            'data' => $command->data,
+        ]);
+
+        event(new MessageCreated($message->id));
+    }
+
+    public function updateMessage(UpdateMessage $command): void
+    {
+        $message = Message::findOrFail($command->messageId);
+
+        if ($message->isExternal()) {
+            throw new AuthorizationException('This message is managed outside Chief.');
+        }
+
+        $allowedFields = [
+            'type', 'title', 'presentations', 'starts_at', 'expires_at',
+            'permissions', 'dismissible', 'severity', 'data',
+        ];
+
+        if (array_diff(array_keys($command->changes), $allowedFields) !== []) {
+            throw new \InvalidArgumentException('This message field cannot be updated.');
+        }
+
+        $message->persistMessage($command->changes);
+
+        event(new MessageUpdated($message->id));
     }
 
     private function assertMessageIsVisible(string $placement, User $user, Message $message, DateTimeInterface $at): void
