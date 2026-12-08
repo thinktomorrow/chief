@@ -12,7 +12,9 @@ use Thinktomorrow\Chief\Forms\Fields\Boolean;
 use Thinktomorrow\Chief\Forms\Fields\MultiSelect;
 use Thinktomorrow\Chief\Forms\Fields\Select;
 use Thinktomorrow\Chief\Forms\Fields\Text;
+use Thinktomorrow\Chief\Plugins\Messages\App\Local\ActivateLocalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\CreateLocalMessage;
+use Thinktomorrow\Chief\Plugins\Messages\App\Local\DeactivateLocalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\UpdateLocalMessage;
 use Thinktomorrow\Chief\Resource\PageResource;
 use Thinktomorrow\Chief\Resource\PageResourceDefault;
@@ -45,8 +47,6 @@ final class MessageResource implements PageResource
                 ])
                 ->required(),
 
-            Text::make('title')->label('Titel')->required(),
-
             Select::make('severity')
                 ->label('Urgentie')
                 ->options([
@@ -58,7 +58,12 @@ final class MessageResource implements PageResource
                 ->default('info')
                 ->required(),
 
-            Boolean::make('dismissible')->label('Wegklikbaar')->defaultOn(),
+            Text::make('title')->label('Titel')->required(),
+
+            Boolean::make('dismissible')
+                ->optionLabel('Wegklikbaar')
+                ->optionDescription('Kan de gebruiker dit bericht wegklikken of niet?')
+                ->defaultOn(),
 
             MultiSelect::make('placements')
                 ->label('Waar tonen?')
@@ -152,6 +157,28 @@ final class MessageResource implements PageResource
                         return true;
                     })
                     ->notifyOnSuccess('Bericht bijgewerkt'),
+
+                RowAction::make('activate')
+                    ->label('Activeren')
+                    ->when(fn ($table, Message $message): bool => ! $message->isExternal()
+                        && in_array($message->status, MessageStatus::allowedStatesForActivation(), true))
+                    ->effect(function (array $formData, array $data): bool {
+                        app(ActivateLocalMessage::class)->handle($formData, $data);
+
+                        return true;
+                    })
+                    ->notifyOnSuccess('Bericht geactiveerd'),
+
+                RowAction::make('deactivate')
+                    ->label('Deactiveren')
+                    ->when(fn ($table, Message $message): bool => ! $message->isExternal()
+                        && in_array($message->status, MessageStatus::allowedStatesForDeactivation(), true))
+                    ->effect(function (array $formData, array $data): bool {
+                        app(DeactivateLocalMessage::class)->handle($formData, $data);
+
+                        return true;
+                    })
+                    ->notifyOnSuccess('Bericht gedeactiveerd'),
             ]);
     }
 }

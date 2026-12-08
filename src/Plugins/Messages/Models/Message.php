@@ -90,6 +90,13 @@ class Message extends Model implements ReferableModel
         return $this->source !== 'local' || $this->external_id !== null;
     }
 
+    public function getPlacements(): array
+    {
+        return collect($this->presentations ?? [])
+            ->pluck('placement')
+            ->all();
+    }
+
     /** @return array<string, mixed>|null */
     public function presentationFor(string $placement): ?array
     {
