@@ -1,4 +1,4 @@
 export default {
     testEnvironment: 'jsdom',
-    testRegex: 'resources/assets/js/tests/.*.spec.js$',
+    testRegex: String.raw`(resources/assets/js/tests/|src/Plugins/Messages/Tests/UI/js/).*\.spec\.js$`,
 };

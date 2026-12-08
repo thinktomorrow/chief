@@ -2,6 +2,7 @@ import './forms/index';
 import './sortable/index';
 import './tables/index';
 import './livewire-session-handler';
+import '../../../src/Plugins/Messages/UI/assets/js/main';
 
 /* Alpine directives */
 import buttonGroup from './alpine-directives/button-group';

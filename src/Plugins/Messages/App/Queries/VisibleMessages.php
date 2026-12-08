@@ -18,9 +18,7 @@ class VisibleMessages
 
         // Filter by placement
         $messages = $messages->filter(function (Message $message) use ($placement, $user): bool {
-            $hasPlacement = collect($message->presentations)->contains(
-                fn (array $presentation): bool => ($presentation['placement'] ?? null) === $placement
-            );
+            $hasPlacement = $message->presentationFor($placement) !== null;
             $permissions = $message->permissions ?? [];
 
             return $hasPlacement && ($permissions === [] || $user->hasAnyPermission($permissions));

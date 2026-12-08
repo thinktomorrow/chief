@@ -11,11 +11,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Thinktomorrow\Chief\Admin\Users\User;
+use Thinktomorrow\Chief\Shared\ModelReferences\ReferableModel;
+use Thinktomorrow\Chief\Shared\ModelReferences\ReferableModelDefault;
 use Thinktomorrow\DynamicAttributes\HasDynamicAttributes;
+use Thinktomorrow\Url\Exceptions\InvalidUrl;
+use Thinktomorrow\Url\Url;
 
-class Message extends Model
+class Message extends Model implements ReferableModel
 {
     use HasDynamicAttributes;
+    use ReferableModelDefault;
 
     protected $table = 'chief_messages';
 
@@ -83,6 +88,40 @@ class Message extends Model
     public function isExternal(): bool
     {
         return $this->source !== 'local' || $this->external_id !== null;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function presentationFor(string $placement): ?array
+    {
+        foreach ($this->presentations ?? [] as $presentation) {
+            if (($presentation['placement'] ?? null) === $placement) {
+                return $presentation;
+            }
+        }
+
+        return null;
+    }
+
+    public function linkUrl(): ?string
+    {
+        $url = $this->dynamic('url');
+
+        if (! is_string($url) || trim($url) === '') {
+            return null;
+        }
+
+        try {
+            $parsed = Url::fromString($url);
+        } catch (InvalidUrl) {
+            return null;
+        }
+
+        return match (strtolower($parsed->getScheme() ?? '')) {
+            'http', 'https' => $parsed->hasHost() ? $url : null,
+            'mailto', 'tel' => $url,
+            '' => str_starts_with($url, '/') && ! str_starts_with($url, '//') ? $url : null,
+            default => null,
+        };
     }
 
     protected function dynamicDocumentKey(): string
