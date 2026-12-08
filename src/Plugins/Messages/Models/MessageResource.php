@@ -13,6 +13,7 @@ use Thinktomorrow\Chief\Forms\Fields\MultiSelect;
 use Thinktomorrow\Chief\Forms\Fields\Select;
 use Thinktomorrow\Chief\Forms\Fields\Text;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\ActivateLocalMessage;
+use Thinktomorrow\Chief\Plugins\Messages\App\Local\ArchiveLocalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\CreateLocalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\DeactivateLocalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\UpdateLocalMessage;
@@ -179,6 +180,17 @@ final class MessageResource implements PageResource
                         return true;
                     })
                     ->notifyOnSuccess('Bericht gedeactiveerd'),
+
+                RowAction::make('archive')
+                    ->label('Archiveren')
+                    ->when(fn ($table, Message $message): bool => ! $message->isExternal()
+                        && in_array($message->status, MessageStatus::allowedStatesForArchiving(), true))
+                    ->effect(function (array $formData, array $data): bool {
+                        app(ArchiveLocalMessage::class)->handle($formData, $data);
+
+                        return true;
+                    })
+                    ->notifyOnSuccess('Bericht gearchiveerd'),
             ]);
     }
 }

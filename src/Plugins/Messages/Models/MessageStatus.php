@@ -17,4 +17,9 @@ enum MessageStatus: string
     {
         return [self::Active->value];
     }
+
+    public static function allowedStatesForArchiving(): array
+    {
+        return [self::Active->value, self::Inactive->value];
+    }
 }
