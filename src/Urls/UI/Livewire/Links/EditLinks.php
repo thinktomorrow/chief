@@ -98,6 +98,11 @@ class EditLinks extends Component
             }
 
             if ($urlRecordExists) {
+                // Preserve existing slugs when an editor only changes links for other sites.
+                if ($values['slug'] === $link->url->slugWithoutBaseUrlSegment
+                    && $values['status'] === $link->status->value) {
+                    continue;
+                }
 
                 $allowHomepageSlug = HomepageSlug::is($link->url->slug);
 
