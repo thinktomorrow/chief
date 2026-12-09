@@ -16,6 +16,7 @@ use Thinktomorrow\Chief\Plugins\Messages\App\Local\ActivateLocalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\ArchiveLocalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\CreateLocalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\DeactivateLocalMessage;
+use Thinktomorrow\Chief\Plugins\Messages\App\Local\DeleteLocalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\UpdateLocalMessage;
 use Thinktomorrow\Chief\Resource\PageResource;
 use Thinktomorrow\Chief\Resource\PageResourceDefault;
@@ -191,6 +192,25 @@ final class MessageResource implements PageResource
                         return true;
                     })
                     ->notifyOnSuccess('Bericht gearchiveerd'),
+
+                RowAction::make('delete')
+                    ->label('Verwijderen')
+                    ->variant('red')
+                    ->when(fn ($table, Message $message): bool => ! $message->isExternal()
+                        && in_array($message->status, [MessageStatus::Inactive->value, MessageStatus::Archived->value], true))
+                    ->dialog(
+                        Dialog::make('delete-message')
+                            ->title('Bericht verwijderen')
+                            ->content('Weet je zeker dat je dit bericht wilt verwijderen? Dit kun je niet ongedaan maken.')
+                            ->button('Verwijderen')
+                            ->buttonVariant('red')
+                    )
+                    ->effect(function (array $formData, array $data): bool {
+                        app(DeleteLocalMessage::class)->handle($data['item']);
+
+                        return true;
+                    })
+                    ->notifyOnSuccess('Bericht verwijderd'),
             ]);
     }
 }

@@ -18,6 +18,7 @@ use Thinktomorrow\Chief\Fragments\Models\FragmentCollection;
 use Thinktomorrow\Chief\Managers\Register\Register;
 use Thinktomorrow\Chief\Menu\App\Queries\MenuTree;
 use Thinktomorrow\Chief\Shared\Helpers\Memoize;
+use Thinktomorrow\Chief\Shared\Helpers\RichTextSanitizer;
 use Thinktomorrow\Url\Url;
 use Thinktomorrow\Vine\NodeCollection;
 
@@ -239,22 +240,18 @@ if (! function_exists('cleanupString')) {
  * @return    string
  */
 if (! function_exists('cleanupHTML')) {
+
+    /**
+     * Sanitize a UTF-8 HTML fragment for rendering in the body of a page.
+     *
+     * Null and false use the default safe tags. An empty string keeps only
+     * text. A custom tag list can opt in to approved iframe embeds.
+     *
+     * @param  string|list<string>|false|null  $whitelist
+     */
     function cleanupHTML($value, $whitelist = null): string
     {
-        if (is_null($whitelist)) {
-            $whitelist = '<code><span><div><label><a><br><p><b><i><del><strike><u><img><video><audio><iframe><object><embed><param><blockquote><mark><cite><small><ul><ol><li><hr><dl><dt><dd><sup><sub><big><pre><code><figure><figcaption><strong><em><table><tr><td><th><tbody><thead><tfoot><h1><h2><h3><h4><h5><h6>';
-        }
-        // Strip entire blocks of malicious code
-        $value = preg_replace([
-            '@<script[^>]*?>.*?</script>@si',
-            '@onclick=[^ ].*? @si',
-        ], '', $value);
-        // strip unwanted tags via whitelist...
-        if ($whitelist !== false) {
-            $value = strip_tags($value, $whitelist);
-        }
-
-        return $value;
+        return RichTextSanitizer::sanitize((string) $value, $whitelist);
     }
 }
 
