@@ -5,6 +5,8 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
 ## Unreleased
 
+- Fixed: Saving page links no longer rewrites unchanged slugs or attempts to create redirects for them when adding a link for another locale.
+
 ## [0.10.36] - 2026-12-01
 
 - Fixed: spatie/media-library 11.15 now requires valid http uploadedFile. This requires livewire uploads to go via path
