@@ -10,6 +10,42 @@ use PHPUnit\Framework\TestCase;
 
 final class CleanupHTMLTest extends TestCase
 {
+    public function test_it_preserves_common_rich_text_formatting(): void
+    {
+        $html = '<h2>Onze aanpak</h2><p>Een <strong>helder</strong> plan met <em>advies</em>.</p>'
+            .'<ul><li>Voorbereiding</li><li>Uitvoering</li></ul>';
+
+        $cleaned = cleanupHTML($html);
+
+        $this->assertStringContainsString('<h2>Onze aanpak</h2>', $cleaned);
+        $this->assertStringContainsString('<p>Een <strong>helder</strong> plan met <em>advies</em>.</p>', $cleaned);
+        $this->assertStringContainsString('<ul><li>Voorbereiding</li><li>Uitvoering</li></ul>', $cleaned);
+    }
+
+    public function test_it_preserves_safe_links_and_images(): void
+    {
+        $html = '<p><a href="/contact">Contact</a> en <a href="https://example.com/info">Meer info</a></p>'
+            .'<img src="/media/team.jpg" alt="Ons team">';
+
+        $document = new DOMDocument;
+        $document->loadHTML('<!doctype html><html><body>'.cleanupHTML($html).'</body></html>');
+
+        $links = $document->getElementsByTagName('a');
+        $this->assertSame('/contact', $links->item(0)?->getAttribute('href'));
+        $this->assertSame('https://example.com/info', $links->item(1)?->getAttribute('href'));
+
+        $image = $document->getElementsByTagName('img')->item(0);
+        $this->assertSame('/media/team.jpg', $image?->getAttribute('src'));
+        $this->assertSame('Ons team', $image?->getAttribute('alt'));
+    }
+
+    public function test_it_keeps_readable_text_with_an_empty_whitelist(): void
+    {
+        $html = '<p>Café <strong>De Kroon</strong></p>';
+
+        $this->assertSame('Café De Kroon', cleanupHTML($html, ''));
+    }
+
     public function test_it_removes_unsafe_attributes_and_urls_from_allowed_tags(): void
     {
         $html = '<a href="javascript:alert(1)" onmouseover="alert(2)" title="Meer info">Lees meer</a>';
@@ -50,16 +86,6 @@ final class CleanupHTMLTest extends TestCase
         $this->assertFalse($iframe->hasAttribute('srcdoc'));
     }
 
-    public static function approvedEmbedUrls(): array
-    {
-        return [
-            'YouTube' => ['https://www.youtube.com/embed/0xgW3iZ3sL0'],
-            'YouTube privacy-enhanced' => ['https://www.youtube-nocookie.com/embed/0xgW3iZ3sL0'],
-            'Vimeo' => ['https://player.vimeo.com/video/123456789'],
-            'Google Maps' => ['https://www.google.com/maps/embed?pb=example'],
-        ];
-    }
-
     #[DataProvider('unapprovedEmbedUrls')]
     public function test_it_removes_iframes_with_unapproved_sources_even_when_whitelisted(string $url): void
     {
@@ -69,6 +95,16 @@ final class CleanupHTMLTest extends TestCase
 
         $this->assertStringNotContainsString('<iframe', $cleaned);
         $this->assertStringContainsString('Meer informatie', $cleaned);
+    }
+
+    public static function approvedEmbedUrls(): array
+    {
+        return [
+            'YouTube' => ['https://www.youtube.com/embed/0xgW3iZ3sL0'],
+            'YouTube privacy-enhanced' => ['https://www.youtube-nocookie.com/embed/0xgW3iZ3sL0'],
+            'Vimeo' => ['https://player.vimeo.com/video/123456789'],
+            'Google Maps' => ['https://www.google.com/maps/embed?pb=example'],
+        ];
     }
 
     public static function unapprovedEmbedUrls(): array
