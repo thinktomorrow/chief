@@ -17,19 +17,18 @@
             }"
         >
             <div class="flex items-start justify-between gap-2">
-                <div class="mt-0.75">
+                <div class="mt-0.75 min-w-0">
                     @if (! $this->allowedSite($link->locale))
                         <p class="mb-2 text-sm text-red-400">De pagina staat niet langer gepubliceerd op deze site.</p>
                     @endif
 
-                    <p class="text-grey-500 my-0.5 text-sm/5 font-medium">
-                        <span x-text="baseUrl"></span>
-                        /
-                        <span x-text="url.replace(/^\/+/, '')"></span>
-                    </p>
+                    <p
+                        class="text-grey-500 my-0.5 text-sm/5 font-medium wrap-anywhere"
+                        x-text="baseUrl.replace(/\/+$/, '') + '/' + url.replace(/^\/+/, '')"
+                    ></p>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex shrink-0 items-center gap-2">
                     @if ($this->queuedForDeletion($link->locale))
                         <x-chief::button
                             x-on:click="$wire.undoDeleteSite('{{ $link->locale }}')"
@@ -108,13 +107,13 @@
                                 >
                                     @foreach ($redirects->get($link->locale) as $redirect)
                                         <div class="flex items-start justify-between gap-2 px-2 py-1">
-                                            <div class="mt-0.75">
-                                                <p class="body-dark my-0.5 text-sm/5 font-medium">
-                                                    {{ $redirect->url->url }}
+                                            <div class="mt-0.75 min-w-0">
+                                                <p class="body-dark my-0.5 text-sm/5 font-medium wrap-anywhere">
+                                                    {{ rawurldecode($redirect->url->url) }}
                                                 </p>
                                             </div>
 
-                                            <div class="flex items-center gap-2">
+                                            <div class="flex shrink-0 items-center gap-2">
                                                 @if ($this->redirectQueuedForDeletion($redirect->url->id))
                                                     <x-chief::button
                                                         x-on:click="$wire.undoDeleteRedirect('{{ $redirect->url->id }}')"
