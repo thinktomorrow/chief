@@ -13,6 +13,9 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 - Fixed: `cleanupHTML()` now removes unsafe attributes and URLs while preserving common rich-text formatting, safe links,
   and images. Iframes are removed by default; explicitly allowing `<iframe>` retains only approved HTTPS embeds from
   YouTube (including YouTube-nocookie), Vimeo, and Google Maps.
+- Fixed: Pages no longer generate public URLs or respond to direct requests on sites excluded by `allowed_sites`.
+  Redirects return a 404 if the target site is excluded or the target has no online URL. Stored URLs remain available
+  to editors.
 
 ## [0.10.36] - 2026-12-01
 

@@ -23,6 +23,11 @@ trait VisitableDefaults
             $site = app()->getLocale();
         }
 
+        // Don't expose the url off an excluded site.
+        if ($this instanceof HasAllowedSites && ! in_array($site, $this->getAllowedSites(), true)) {
+            return null;
+        }
+
         if (! $urlRecord = $this->urls->first(fn ($urlRecord) => $urlRecord->site == $site)) {
             return null;
         }

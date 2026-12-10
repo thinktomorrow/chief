@@ -69,7 +69,7 @@ class RedirectsChiefResponseTest extends ChiefTestCase
         ]);
         ChiefSites::clearCache();
 
-        $model = ArticlePage::create(['current_state' => PageState::published]);
+        $model = ArticlePage::create(['current_state' => PageState::published, 'allowed_sites' => ['fr']]);
         $originId = $this->application->create(new CreateUrl($model->modelReference(), 'nl', 'xander_FR', 'online'));
         $targetId = $this->application->create(new CreateUrl($model->modelReference(), 'fr', 'xander', 'online'));
 
@@ -84,6 +84,31 @@ class RedirectsChiefResponseTest extends ChiefTestCase
             $this->assertTrue($response->isRedirect('http://localhost/fr/fr-base/xander'));
         } finally {
             ArticlePage::setRouteResolver();
+            ChiefSites::clearCache();
         }
+    }
+
+    public function test_it_does_not_redirect_to_an_excluded_site(): void
+    {
+        $model = ArticlePage::create(['current_state' => PageState::published, 'allowed_sites' => ['nl']]);
+        $originId = $this->application->create(new CreateUrl($model->modelReference(), 'nl', 'old', 'online'));
+        $targetId = $this->application->create(new CreateUrl($model->modelReference(), 'en', 'new', 'online'));
+        $this->redirectApplication->addRedirect(new AddRedirect($originId, $targetId));
+
+        $this->expectException(NotFoundHttpException::class);
+
+        ChiefResponse::fromSlug('nl-base/old', 'nl');
+    }
+
+    public function test_it_returns_not_found_when_the_redirect_target_url_is_offline(): void
+    {
+        $model = ArticlePage::create(['current_state' => PageState::published]);
+        $originId = $this->application->create(new CreateUrl($model->modelReference(), 'nl', 'old', 'online'));
+        $targetId = $this->application->create(new CreateUrl($model->modelReference(), 'nl', 'new', 'offline'));
+        $this->redirectApplication->addRedirect(new AddRedirect($originId, $targetId));
+
+        $this->expectException(NotFoundHttpException::class);
+
+        ChiefResponse::fromSlug('nl-base/old', 'nl');
     }
 }

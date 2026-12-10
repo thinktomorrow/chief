@@ -3,6 +3,7 @@
 namespace Thinktomorrow\Chief\Urls\Tests\Response;
 
 use Illuminate\Http\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Thinktomorrow\Chief\ManagedModels\States\PageState\PageState;
 use Thinktomorrow\Chief\Site\Visitable\Visitable;
 use Thinktomorrow\Chief\Tests\ChiefTestCase;
@@ -41,5 +42,19 @@ class HandlesChiefResponseTest extends ChiefTestCase
 
         $response = ChiefResponse::fromSlug('en-base/foo/bar', 'en');
         $this->assertEquals("THIS IS ARTICLE PAGE VIEW\n", $response->getContent());
+    }
+
+    public function test_an_online_url_cannot_serve_a_page_on_an_excluded_site(): void
+    {
+        $model = $this->setUpAndCreateArticle([
+            'current_state' => PageState::published->value,
+            'allowed_sites' => ['fr'],
+        ], withSetup: false);
+
+        $this->application->create(new CreateUrl($model->modelReference(), 'nl', 'foo/bar', 'online'));
+
+        $this->expectException(NotFoundHttpException::class);
+
+        ChiefResponse::fromSlug('nl-base/foo/bar', 'nl');
     }
 }
