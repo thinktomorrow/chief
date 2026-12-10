@@ -10,6 +10,7 @@ use Thinktomorrow\Chief\Menu\Menu;
 use Thinktomorrow\Chief\Menu\MenuItem;
 use Thinktomorrow\Chief\Models\App\Actions\ModelApplication;
 use Thinktomorrow\Chief\Models\App\Actions\UpdateForm;
+use Thinktomorrow\Chief\Sites\Actions\SaveAllowedSites;
 use Thinktomorrow\Chief\Tests\ChiefTestCase;
 use Thinktomorrow\Chief\Tests\Shared\Fakes\ArticlePage;
 use Thinktomorrow\Chief\Tests\Shared\PageFormParams;
@@ -154,5 +155,22 @@ class ProjectModelDataTest extends ChiefTestCase
 
         $this->assertEquals('/nl-base/foobar-nl', MenuItem::first()->getUrl('nl'));
         $this->assertNull(MenuItem::first()->getUrl('en'));
+    }
+
+    public function test_internal_menu_urls_follow_the_pages_site_selection(): void
+    {
+        $this->updateLinks($this->page, ['nl' => 'foobar-nl', 'en' => 'foobar-en']);
+        $this->assertSame('/en-base/foobar-en', MenuItem::firstOrFail()->getUrl('en'));
+
+        app(SaveAllowedSites::class)->handle($this->page, ['nl']);
+
+        $item = MenuItem::firstOrFail();
+        $this->assertNull($item->getUrl('en'));
+        $this->assertSame('/nl-base/foobar-nl', $item->getUrl('nl'));
+
+        app(SaveAllowedSites::class)->handle($this->page, ['nl', 'en']);
+
+        $this->assertSame('/en-base/foobar-en', $item->refresh()->getUrl('en'));
+        $this->assertSame('label en', $item->getLabel('en'));
     }
 }

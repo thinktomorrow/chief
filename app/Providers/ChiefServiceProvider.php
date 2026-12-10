@@ -55,6 +55,7 @@ use Thinktomorrow\Chief\Menu\App\Actions\ProjectModelData;
 use Thinktomorrow\Chief\Menu\MenuServiceProvider;
 use Thinktomorrow\Chief\Models\ModelsServiceProvider;
 use Thinktomorrow\Chief\Shared\AdminEnvironment;
+use Thinktomorrow\Chief\Sites\Events\ModelSitesUpdated;
 use Thinktomorrow\Chief\Sites\SitesServiceProvider;
 use Thinktomorrow\Chief\Table\TableServiceProvider;
 use Thinktomorrow\Chief\Urls\App\Listeners\CreatePageFirstUrls;
@@ -209,6 +210,7 @@ class ChiefServiceProvider extends ServiceProvider
         Event::listen(ManagedModelUrlUpdated::class, [PropagateUrlChange::class, 'onManagedModelUrlUpdated']);
         Event::listen(ManagedModelUpdated::class, [TriggerPageChangedEvent::class, 'onManagedModelUpdated']);
         Event::listen(ManagedModelUpdated::class, [ProjectModelData::class, 'onManagedModelUpdated']);
+        Event::listen(ModelSitesUpdated::class, [ProjectModelData::class, 'onModelSitesUpdated']);
         Event::listen(ManagedModelArchived::class, [PropagateArchivedUrl::class, 'onManagedModelArchived']);
         Event::listen(ManagedModelArchived::class, [ProjectModelData::class, 'onManagedModelArchived']);
         Event::listen(ManagedModelPublished::class, [PublishFirstUrls::class, 'onManagedModelPublished']);

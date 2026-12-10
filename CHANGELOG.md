@@ -16,6 +16,8 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 - Fixed: Pages no longer generate public URLs or respond to direct requests on sites excluded by `allowed_sites`.
   Redirects return a 404 if the target site is excluded or the target has no online URL. Stored URLs remain available
   to editors.
+- Fixed: Changing a page's site selection automatically refreshes its internal menu links. Links to excluded sites are
+  removed and restored when the site is allowed again and the page has an online URL there.
 
 ## [0.10.36] - 2026-12-01
 

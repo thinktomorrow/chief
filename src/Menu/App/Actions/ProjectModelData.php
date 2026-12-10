@@ -21,6 +21,7 @@ use Thinktomorrow\Chief\Menu\MenuLinkType;
 use Thinktomorrow\Chief\Resource\PageResource;
 use Thinktomorrow\Chief\Site\Visitable\Visitable;
 use Thinktomorrow\Chief\Sites\ChiefSites;
+use Thinktomorrow\Chief\Sites\Events\ModelSitesUpdated;
 use Thinktomorrow\Url\Url;
 
 class ProjectModelData
@@ -53,6 +54,11 @@ class ProjectModelData
     }
 
     public function onManagedModelUpdated(ManagedModelUpdated $event): void
+    {
+        $this->handleByOwner($event->modelReference->shortClassName(), $event->modelReference->id());
+    }
+
+    public function onModelSitesUpdated(ModelSitesUpdated $event): void
     {
         $this->handleByOwner($event->modelReference->shortClassName(), $event->modelReference->id());
     }
