@@ -5,12 +5,15 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
 ## Unreleased
 
-- Dropped support for php 8.3 and lower.
+## [0.10.37] - 2026-12-10
+
+- **Breaking change**: Dropped support for php 8.3 and lower.
 - Fixed: Saving page links no longer rewrites unchanged slugs or attempts to create redirects for them when adding a
   link for another locale.
 - Fixed: The link editor shows readable redirect URLs, wraps long redirects, and displays URL previews without spaces
   around the slash.
-- Fixed: `cleanupHTML()` now removes unsafe attributes and URLs while preserving common rich-text formatting, safe links,
+- Fixed: `cleanupHTML()` now removes unsafe attributes and URLs while preserving common rich-text formatting, safe
+  links,
   and images. Iframes are removed by default; explicitly allowing `<iframe>` retains only approved HTTPS embeds from
   YouTube (including YouTube-nocookie), Vimeo, and Google Maps.
 - Fixed: Pages no longer generate public URLs or respond to direct requests on sites excluded by `allowed_sites`.
