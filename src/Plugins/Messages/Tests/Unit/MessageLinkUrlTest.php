@@ -38,4 +38,31 @@ final class MessageLinkUrlTest extends TestCase
             $this->assertNull($message->linkUrl());
         }
     }
+
+    public function test_multiple_links_keep_their_order_and_ignore_unsafe_urls(): void
+    {
+        $message = new Message(['data' => [
+            'links' => [
+                ['label' => 'Eerste', 'url' => '/eerste'],
+                ['label' => 'Onveilig', 'url' => 'javascript:alert(1)'],
+                ['label' => 'Tweede', 'url' => 'https://getchief.be/tweede'],
+            ],
+        ]]);
+
+        $this->assertSame([
+            ['label' => 'Eerste', 'url' => '/eerste'],
+            ['label' => 'Tweede', 'url' => 'https://getchief.be/tweede'],
+        ], $message->links());
+    }
+
+    public function test_old_single_links_remain_available_until_an_explicit_list_replaces_them(): void
+    {
+        $legacy = ['url' => '/release', 'link_label' => 'Release notes'];
+
+        $this->assertSame([
+            ['label' => 'Release notes', 'url' => '/release'],
+        ], (new Message(['data' => $legacy]))->links());
+
+        $this->assertSame([], (new Message(['data' => [...$legacy, 'links' => []]]))->links());
+    }
 }

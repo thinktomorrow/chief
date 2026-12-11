@@ -1,8 +1,9 @@
 <div>
     @foreach ($messages as $message)
-
         @php
             $presentation = $message->presentationFor($this->placement);
+            $content = $message->dynamic('content');
+            $links = $message->links();
         @endphp
 
         <div
@@ -21,14 +22,32 @@
                 @endphp
 
                 <x-chief::callout :title="$message->title" :variant="$variant">
-                    @if ($url = $message->linkUrl())
-                        <x-chief::link :href="$url">
-                            {{ $message->dynamic('link_label') ?: 'Meer informatie' }}
-                        </x-chief::link>
+                    @if (is_string($content) && $content !== '')
+                        {!! cleanupHTML($content) !!}
+                    @endif
+
+                    @if ($links)
+                        <div class="flex flex-wrap gap-2">
+                            @foreach ($links as $link)
+                                <x-chief::link :href="$link['url']">{{ $link['label'] }}</x-chief::link>
+                            @endforeach
+                        </div>
                     @endif
                 </x-chief::callout>
             @else
                 {{ $message->title }}
+
+                @if (is_string($content) && $content !== '')
+                    <div class="prose-format prose-editor">{!! cleanupHTML($content) !!}</div>
+                @endif
+
+                @if ($links)
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($links as $link)
+                            <x-chief::link :href="$link['url']">{{ $link['label'] }}</x-chief::link>
+                        @endforeach
+                    </div>
+                @endif
             @endif
 
             @if ($message->dismissible)

@@ -104,4 +104,54 @@ final class MessagesTest extends ChiefTestCase
         // Rendering either placement must not register a seen interaction.
         $this->assertSame(0, MessageInteraction::count());
     }
+
+    public function test_banner_and_card_render_sanitized_html_and_multiple_safe_links(): void
+    {
+        Message::create([
+            'type' => 'announcement',
+            'status' => 'active',
+            'title' => 'Nieuwe versie',
+            'presentations' => [
+                ['placement' => 'admin.banner', 'type' => 'banner'],
+                ['placement' => 'dashboard', 'type' => 'card'],
+            ],
+            'data' => [
+                'content' => '<p onclick="alert(1)">Lees <strong>meer</strong><script>alert(1)</script></p>',
+                'links' => [
+                    ['label' => 'Release notes', 'url' => '/release'],
+                    ['label' => 'Support', 'url' => 'mailto:support@getchief.be'],
+                    ['label' => 'Onveilig', 'url' => 'javascript:alert(1)'],
+                ],
+            ],
+        ]);
+
+        $this->actingAs($this->fakeUser(), 'chief');
+
+        foreach (['admin.banner', 'dashboard'] as $placement) {
+            Livewire::test(Messages::class, ['placement' => $placement])
+                ->assertSeeHtml('<p>Lees <strong>meer</strong></p>')
+                ->assertSeeHtml('href="/release"')
+                ->assertSeeHtml('href="mailto:support@getchief.be"')
+                ->assertDontSee('Onveilig')
+                ->assertDontSee('onclick=')
+                ->assertDontSee('alert(1)');
+        }
+    }
+
+    public function test_existing_single_link_still_renders_without_a_links_list(): void
+    {
+        Message::create([
+            'type' => 'announcement',
+            'status' => 'active',
+            'title' => 'Bestaand bericht',
+            'presentations' => [['placement' => 'admin.banner', 'type' => 'banner']],
+            'data' => ['url' => '/release', 'link_label' => 'Release notes'],
+        ]);
+
+        $this->actingAs($this->fakeUser(), 'chief');
+
+        Livewire::test(Messages::class, ['placement' => 'admin.banner'])
+            ->assertSeeHtml('href="/release"')
+            ->assertSee('Release notes');
+    }
 }

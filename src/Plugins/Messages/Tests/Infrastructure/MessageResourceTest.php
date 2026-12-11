@@ -7,6 +7,8 @@ namespace Thinktomorrow\Chief\Plugins\Messages\Tests\Infrastructure;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Livewire\Livewire;
+use Thinktomorrow\Chief\Forms\Fields\Html;
+use Thinktomorrow\Chief\Forms\Fields\Repeat;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\DeleteLocalMessage;
 use Thinktomorrow\Chief\Plugins\Messages\Models\Message;
 use Thinktomorrow\Chief\Plugins\Messages\Models\MessageResource;
@@ -124,6 +126,30 @@ final class MessageResourceTest extends ChiefTestCase
         } catch (AuthorizationException) {
             $this->assertTrue(Message::whereKey($message->id)->exists());
         }
+    }
+
+    public function test_edit_form_prefills_content_and_legacy_links(): void
+    {
+        $message = Message::create([
+            'type' => 'announcement',
+            'title' => 'Bestaand bericht',
+            'presentations' => [['placement' => 'admin.banner', 'type' => 'banner']],
+            'data' => [
+                'content' => '<p>Meer informatie</p>',
+                'url' => '/release',
+                'link_label' => 'Release notes',
+            ],
+        ]);
+
+        $fields = collect(app(MessageResource::class)->fields($message))->keyBy(fn ($field) => $field->getKey());
+
+        $content = $fields->get('content');
+        $links = $fields->get('links');
+
+        $this->assertInstanceOf(Html::class, $content);
+        $this->assertInstanceOf(Repeat::class, $links);
+        $this->assertSame('<p>Meer informatie</p>', $content->model($message)->getValue());
+        $this->assertSame([['label' => 'Release notes', 'url' => '/release']], $links->model($message)->getValue());
     }
 
     private function message(string $status, bool $external = false): Message

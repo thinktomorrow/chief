@@ -32,8 +32,8 @@ final class UpdateLocalMessage
             'dismissible' => (bool) ($validated['dismissible'] ?? false),
             'presentations' => $presentations,
             'data' => [
-                'url' => $validated['url'] ?? null,
-                'link_label' => $validated['link_label'] ?? null,
+                'content' => $validated['content'] ?? null,
+                'links' => $validated['links'] ?? [],
             ],
         ]));
     }

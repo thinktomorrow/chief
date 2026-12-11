@@ -41,16 +41,37 @@ trait WithLocalMessage
 
     private function validate(array $input): array
     {
-        return Validator::make($input, [
+        // Repeat starts with an empty row; only completely empty rows are placeholders.
+        if (is_array($input['links'] ?? null)) {
+            $input['links'] = array_values(array_filter($input['links'], fn ($link): bool => ! is_array($link)
+                || ! blank($link['label'] ?? null)
+                || ! blank($link['url'] ?? null)));
+        }
+
+        $validated = Validator::make($input, [
             'type' => ['required', Rule::in(['announcement', 'security', 'upgrade'])],
             'title' => ['required', 'string', 'max:255'],
             'severity' => ['required', Rule::in(['info', 'success', 'warning', 'critical'])],
             'dismissible' => ['sometimes', 'boolean'],
             'placements' => ['required', 'array', 'min:1'],
             'placements.*' => ['required', 'string', 'distinct', Rule::in(array_keys($this->typesByPlacement()))],
-            'url' => ['nullable', 'string'],
-            'link_label' => ['nullable', 'string'],
+            'content' => ['nullable', 'string'],
+            'links' => ['sometimes', 'array'],
+            'links.*' => ['required', 'array'],
+            'links.*.label' => ['required', 'string', 'max:255'],
+            'links.*.url' => ['required', 'string', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! is_string($value) || Message::safeLinkUrl($value) === null) {
+                    $fail('The '.$attribute.' must be a safe link URL.');
+                }
+            }],
         ])->validate();
+
+        $validated['links'] = array_map(
+            fn (array $link): array => ['label' => $link['label'], 'url' => $link['url']],
+            $validated['links'] ?? [],
+        );
+
+        return $validated;
     }
 
     private function findMessageByReference(string $referenceString): Message

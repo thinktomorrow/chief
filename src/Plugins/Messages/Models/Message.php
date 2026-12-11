@@ -113,7 +113,50 @@ class Message extends Model implements ReferableModel
     {
         $url = $this->dynamic('url');
 
-        if (! is_string($url) || trim($url) === '') {
+        return is_string($url) ? self::safeLinkUrl($url) : null;
+    }
+
+    /** @return list<array{label: string, url: string}> */
+    public function links(): array
+    {
+        $links = $this->dynamic('links');
+
+        // A saved empty list overrides the single-link format used by older messages.
+        if ($links !== null) {
+            if (! is_array($links)) {
+                return [];
+            }
+
+            $validLinks = [];
+
+            foreach ($links as $link) {
+                if (! is_array($link) || ! is_string($link['label'] ?? null) || trim($link['label']) === '') {
+                    continue;
+                }
+
+                $url = is_string($link['url'] ?? null) ? self::safeLinkUrl($link['url']) : null;
+
+                if ($url !== null) {
+                    $validLinks[] = ['label' => $link['label'], 'url' => $url];
+                }
+            }
+
+            return $validLinks;
+        }
+
+        $url = $this->linkUrl();
+
+        $label = $this->dynamic('link_label');
+
+        return $url === null ? [] : [[
+            'label' => is_string($label) && trim($label) !== '' ? $label : 'Meer informatie',
+            'url' => $url,
+        ]];
+    }
+
+    public static function safeLinkUrl(string $url): ?string
+    {
+        if (trim($url) === '') {
             return null;
         }
 

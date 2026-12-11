@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use Thinktomorrow\Chief\Forms\Dialogs\Dialog;
 use Thinktomorrow\Chief\Forms\Fields\Boolean;
+use Thinktomorrow\Chief\Forms\Fields\Html;
 use Thinktomorrow\Chief\Forms\Fields\MultiSelect;
+use Thinktomorrow\Chief\Forms\Fields\Repeat;
 use Thinktomorrow\Chief\Forms\Fields\Select;
 use Thinktomorrow\Chief\Forms\Fields\Text;
 use Thinktomorrow\Chief\Plugins\Messages\App\Local\ActivateLocalMessage;
@@ -80,8 +82,12 @@ final class MessageResource implements PageResource
                 ))
                 ->required(),
 
-            Text::make('url')->label('Link'),
-            Text::make('link_label')->label('Linktekst'),
+            Html::make('content')->label('Inhoud'),
+
+            Repeat::make('links')->label('Links')->items([
+                Text::make('label')->label('Linktekst'),
+                Text::make('url')->label('URL'),
+            ]),
         ];
     }
 

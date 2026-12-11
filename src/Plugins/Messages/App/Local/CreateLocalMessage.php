@@ -30,8 +30,8 @@ final class CreateLocalMessage
             severity: $validated['severity'],
             dismissible: (bool) ($validated['dismissible'] ?? false),
             data: [
-                'url' => $validated['url'] ?? null,
-                'link_label' => $validated['link_label'] ?? null,
+                'content' => $validated['content'] ?? null,
+                'links' => $validated['links'] ?? [],
             ],
         ));
     }

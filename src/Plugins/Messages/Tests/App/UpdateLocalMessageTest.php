@@ -30,8 +30,11 @@ final class UpdateLocalMessageTest extends ChiefTestCase
             'severity' => 'warning',
             'dismissible' => false,
             'placements' => ['admin.banner', 'dashboard'],
-            'url' => '/nieuwe-release',
-            'link_label' => 'Bekijk de release notes',
+            'content' => '<p>Nieuwe versie beschikbaar</p>',
+            'links' => [
+                ['label' => 'Release notes', 'url' => '/nieuwe-release'],
+                ['label' => 'Contact', 'url' => 'mailto:support@getchief.be'],
+            ],
         ]);
 
         $message->refresh();
@@ -45,8 +48,11 @@ final class UpdateLocalMessageTest extends ChiefTestCase
             ['placement' => 'admin.banner', 'type' => 'banner'],
             ['placement' => 'dashboard', 'type' => 'card'],
         ], $message->presentations);
-        $this->assertSame('/nieuwe-release', $message->dynamic('url'));
-        $this->assertSame('Bekijk de release notes', $message->dynamic('link_label'));
+        $this->assertSame('<p>Nieuwe versie beschikbaar</p>', $message->dynamic('content'));
+        $this->assertSame([
+            ['label' => 'Release notes', 'url' => '/nieuwe-release'],
+            ['label' => 'Contact', 'url' => 'mailto:support@getchief.be'],
+        ], $message->links());
     }
 
     public function test_an_external_message_cannot_be_updated_through_the_local_form(): void
@@ -100,6 +106,59 @@ final class UpdateLocalMessageTest extends ChiefTestCase
             $this->fail('An unsupported placement cannot be saved.');
         } catch (ValidationException) {
             $this->assertSame('Oude titel', $message->fresh()->title);
+        }
+    }
+
+    public function test_removing_all_links_does_not_restore_an_old_single_link(): void
+    {
+        $message = Message::create([
+            'type' => 'announcement',
+            'title' => 'Oude titel',
+            'presentations' => [['placement' => 'admin.banner', 'type' => 'banner']],
+            'data' => ['url' => '/oude-release', 'link_label' => 'Oude link'],
+        ])->refresh();
+
+        $this->actingAs($this->developer(), 'chief');
+
+        app(UpdateLocalMessage::class)->handle($message->modelReference()->get(), [
+            'type' => 'announcement',
+            'title' => 'Nieuwe titel',
+            'severity' => 'info',
+            'placements' => ['admin.banner'],
+            'links' => [['label' => '', 'url' => '']],
+        ]);
+
+        $this->assertSame([], $message->fresh()->links());
+        $this->assertSame([], $message->fresh()->dynamic('links'));
+    }
+
+    public function test_an_incomplete_or_unsafe_link_does_not_update_the_message(): void
+    {
+        $message = Message::create([
+            'type' => 'announcement',
+            'title' => 'Oude titel',
+            'presentations' => [['placement' => 'admin.banner', 'type' => 'banner']],
+        ]);
+
+        $this->actingAs($this->developer(), 'chief');
+
+        foreach ([
+            ['label' => 'Meer informatie', 'url' => 'javascript:alert(1)'],
+            ['label' => '', 'url' => '/release'],
+        ] as $link) {
+            try {
+                app(UpdateLocalMessage::class)->handle($message->modelReference()->get(), [
+                    'type' => 'announcement',
+                    'title' => 'Nieuwe titel',
+                    'severity' => 'info',
+                    'placements' => ['admin.banner'],
+                    'links' => [$link],
+                ]);
+
+                $this->fail('An incomplete or unsafe link cannot be saved.');
+            } catch (ValidationException) {
+                $this->assertSame('Oude titel', $message->fresh()->title);
+            }
         }
     }
 }
