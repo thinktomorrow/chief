@@ -5,7 +5,22 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
 ## Unreleased
 
-- Fixed: Saving page links no longer rewrites unchanged slugs or attempts to create redirects for them when adding a link for another locale.
+## [0.10.37] - 2026-12-10
+
+- **Breaking change**: Dropped support for php 8.3 and lower.
+- Fixed: Saving page links no longer rewrites unchanged slugs or attempts to create redirects for them when adding a
+  link for another locale.
+- Fixed: The link editor shows readable redirect URLs, wraps long redirects, and displays URL previews without spaces
+  around the slash.
+- Fixed: `cleanupHTML()` now removes unsafe attributes and URLs while preserving common rich-text formatting, safe
+  links,
+  and images. Iframes are removed by default; explicitly allowing `<iframe>` retains only approved HTTPS embeds from
+  YouTube (including YouTube-nocookie), Vimeo, and Google Maps.
+- Fixed: Pages no longer generate public URLs or respond to direct requests on sites excluded by `allowed_sites`.
+  Redirects return a 404 if the target site is excluded or the target has no online URL. Stored URLs remain available
+  to editors.
+- Fixed: Changing a page's site selection automatically refreshes its internal menu links. Links to excluded sites are
+  removed and restored when the site is allowed again and the page has an online URL there.
 
 ## [0.10.36] - 2026-12-01
 

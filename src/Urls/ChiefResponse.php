@@ -18,6 +18,7 @@ use Thinktomorrow\Chief\Fragments\ActiveContextId;
 use Thinktomorrow\Chief\Shared\ModelReferences\CannotInstantiateModelReference;
 use Thinktomorrow\Chief\Shared\ModelReferences\ModelReference;
 use Thinktomorrow\Chief\Site\Visitable\Visitable;
+use Thinktomorrow\Chief\Sites\HasAllowedSites;
 use Thinktomorrow\Chief\Urls\Exceptions\UrlRecordNotFound;
 use Thinktomorrow\Chief\Urls\Models\UrlRecord;
 use Throwable;
@@ -37,10 +38,13 @@ final class ChiefResponse
 
             if ($urlRecord->isRedirect()) {
                 $targetRecord = $urlRecord->getRedirectTo();
+                $targetUrl = self::findModel($targetRecord)->url($targetRecord->site);
 
-                return self::createRedirect(
-                    self::findModel($targetRecord)->url($targetRecord->site)
-                );
+                if ($targetUrl === null) {
+                    throw new NotFoundHttpException('Redirect target ['.$targetRecord->slug.'] has no online URL.');
+                }
+
+                return self::createRedirect($targetUrl);
             }
 
             return self::createResponse($urlRecord);
@@ -79,6 +83,11 @@ final class ChiefResponse
     private static function findModel(UrlRecord $urlRecord): Visitable
     {
         $model = ModelReference::make($urlRecord->model_type, $urlRecord->model_id)->instance();
+
+        // A redirect can target a different site than the original request.
+        if ($model instanceof HasAllowedSites && ! in_array($urlRecord->site, $model->getAllowedSites(), true)) {
+            throw new NotFoundHttpException('Model found for request ['.$urlRecord->slug.'] is not allowed on site ['.$urlRecord->site.'].');
+        }
 
         if (! $model->isVisitable()) {
             throw new NotFoundHttpException('Model found for request ['.$urlRecord->slug.'] but it is not visitable.');
