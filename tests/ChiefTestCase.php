@@ -44,6 +44,8 @@ abstract class ChiefTestCase extends OrchestraTestCase
 
     protected $protectTestEnvironment = true;
 
+    protected bool $useLegacyChiefExceptionHandler = true;
+
     protected function resolveApplication()
     {
         return (new ApplicationBuilder(new Application(default_skeleton_path())))
@@ -82,8 +84,9 @@ abstract class ChiefTestCase extends OrchestraTestCase
         $this->protectTestEnvironment();
         $this->registerResponseMacros();
 
-        // Register the Chief Exception handler
-        $this->app->singleton(ExceptionHandler::class, ChiefExceptionHandler::class);
+        if ($this->useLegacyChiefExceptionHandler) {
+            $this->app->singleton(ExceptionHandler::class, ChiefExceptionHandler::class);
+        }
 
         Factory::guessFactoryNamesUsing(fn (string $modelName) => 'Thinktomorrow\\Chief\\Database\\Factories\\'.class_basename($modelName).'Factory');
 

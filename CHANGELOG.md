@@ -5,6 +5,8 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
 ## Unreleased
 
+- Fixed: 404 error page in Chief was not used and showed a broken frontend 404
+
 ## [0.10.37] - 2026-12-10
 
 - **Breaking change**: Dropped support for php 8.3 and lower.

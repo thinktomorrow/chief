@@ -3,11 +3,16 @@
 namespace Thinktomorrow\Chief\App\Providers;
 
 use Illuminate\Auth\Events\Login;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Exceptions\Handler;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Sitemap\SitemapServiceProvider;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Thinktomorrow\Chief\Admin\Authorization\ChiefUserProvider;
 use Thinktomorrow\Chief\Admin\Authorization\Permission;
 use Thinktomorrow\Chief\Admin\Authorization\Role;
@@ -242,6 +247,8 @@ class ChiefServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../../config/chief.php', 'chief');
         $this->mergeConfigFrom(__DIR__.'/../../config/chief-settings.php', 'chief-settings');
 
+        $this->registerAdminNotFoundResponse();
+
         if ($this->app->runningInConsole()) {
             (new ConsoleServiceProvider($this->app))->register();
         }
@@ -281,5 +288,24 @@ class ChiefServiceProvider extends ServiceProvider
             (new SquantoManagerServiceProvider($this->app))->register();
             $this->sitemapServiceProvider->register();
         }
+    }
+
+    private function registerAdminNotFoundResponse(): void
+    {
+        $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
+            if (! $handler instanceof Handler) {
+                return;
+            }
+
+            $handler->renderable(function (NotFoundHttpException $exception, Request $request): ?Response {
+                $prefix = config('chief.route.prefix', 'admin');
+
+                if ($request->expectsJson() || ! $request->is($prefix, $prefix.'/*')) {
+                    return null;
+                }
+
+                return response()->view('chief::errors.not-found', [], $exception->getStatusCode(), $exception->getHeaders());
+            });
+        });
     }
 }
