@@ -6,6 +6,8 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 ## Unreleased
 
 - Fixed: 404 error page in Chief was not used and showed a broken frontend 404
+- Changed: Updated Composer and frontend dependencies, including Laravel 12.77.0, Livewire 3.8.15, Spatie Media Library
+  11.25.0, and Vite 6.4.6. Rebuilt the frontend assets.
 
 ## [0.10.37] - 2026-12-10
 
