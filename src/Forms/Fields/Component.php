@@ -164,11 +164,11 @@ abstract class Component extends \Illuminate\View\Component implements Htmlable,
     protected function wireableMethods(array $components): array
     {
         return [
-            ...(isset($this->id) ? ['id' => $this->id] : []),
+            'id' => $this->id,
             ...(isset($this->components) ? ['components' => $components] : []),
-            ...(isset($this->elementId) ? ['elementId' => $this->elementId] : []),
-            ...(isset($this->name) ? ['name' => $this->name] : []),
-            ...(isset($this->columnName) ? ['columnName' => $this->columnName] : []),
+            'elementId' => $this->elementId,
+            'name' => $this->name,
+            'columnName' => $this->columnName,
             ...(isset($this->locales) ? ['locales' => $this->locales] : []),
             ...(isset($this->showsLocaleToggle) && $this->showsLocaleToggle ? ['showLocaleToggle' => true] : []),
             ...(isset($this->scopedLocale) ? ['setScopedLocale' => $this->scopedLocale] : []),

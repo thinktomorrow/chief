@@ -62,7 +62,7 @@ abstract class LayoutComponent extends Component implements HasTaggedComponents,
     {
         return [
             ...['key' => $this->key],
-            ...(isset($this->id) ? ['id' => $this->id] : []),
+            'id' => $this->id,
             ...(isset($this->elementId) ? ['elementId' => $this->elementId] : []),
             ...(isset($this->components) ? ['components' => $components] : []),
             ...(isset($this->customAttributes) ? ['customAttributes' => $this->customAttributes] : []),
