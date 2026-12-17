@@ -208,6 +208,32 @@ class ChiefSites implements \Countable, \IteratorAggregate
         return app(LocaleScope::class)->get() ?: self::primaryLocale();
     }
 
+    /**
+     * The initial locale scope, which is the locale that the admin sees the content on page load
+     * It is not always the primary locale since pages can be opted out of the primary locale
+     */
+    public static function getInitialLocaleScope(array $locales): string
+    {
+        $locales = self::verifiedLocales($locales);
+
+        // if the request has a site query param, we'll use that as the initial locale
+        $requestedLocale = request()->query('site');
+
+        if (in_array($requestedLocale, $locales, true)) {
+            return $requestedLocale;
+        }
+
+        // If no locale was given, we'll use the current or primary locale
+        $defaultLocale = self::getLocaleScope();
+
+        // Opening a page should respect its allowed sites without changing the editor's global preference.
+        if (in_array($defaultLocale, $locales, true)) {
+            return $defaultLocale;
+        }
+
+        return $locales[0] ?? $defaultLocale;
+    }
+
     private function getPrimarySite(): ChiefSite
     {
         foreach ($this->sites as $site) {

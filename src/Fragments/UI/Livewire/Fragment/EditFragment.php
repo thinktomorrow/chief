@@ -86,9 +86,7 @@ class EditFragment extends Component
 
         $this->isOpen = true;
 
-        $fields = $this->getFields();
-
-        $this->initializeLocales($values, $fields);
+        $this->initializeLocales($values, $this->fieldLayout()->getComponentsWithoutForms());
 
         // Load any child fragments
         $this->refreshFragments();
@@ -97,7 +95,7 @@ class EditFragment extends Component
          * Inject all field values in the Livewire form object
          * From then on we can use the form object to access the values
          */
-        $this->injectFormValues($fields);
+        $this->injectFormValues($this->getFields());
 
         $this->dispatch('form-dialog-opened', ...[
             'componentId' => $this->getId(),
@@ -130,14 +128,20 @@ class EditFragment extends Component
 
     public function getFields(): Collection
     {
-        $layout = PageLayout::make($this->fragment->fields)
-            ->model($this->fragment->getFragmentModel());
+        $layout = $this->fieldLayout();
 
-        //        if (! $this->fragment->isShared) {
-        //            //            $layout->setScopedLocale($this->scopedLocale);
-        //        }
+        // A single-site drawer has no locale switcher, so render its fields directly in that locale.
+        if (count($this->locales) === 1) {
+            $layout->setLocales($this->locales);
+        }
 
         return $layout->getComponentsWithoutForms();
+    }
+
+    private function fieldLayout(): PageLayout
+    {
+        return PageLayout::make($this->fragment->fields)
+            ->model($this->fragment->getFragmentModel());
     }
 
     public function deleteFragment(): void

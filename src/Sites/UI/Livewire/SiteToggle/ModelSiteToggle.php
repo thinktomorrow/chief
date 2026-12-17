@@ -25,11 +25,7 @@ class ModelSiteToggle extends Component
 
         $this->sites = $this->getSites($model);
 
-        $defaultLocaleScope = ChiefSites::getLocaleScope();
-
-        $this->scopedLocale = (request()->input('site') && ChiefSites::verify(request()->input('site')))
-            ? request()->input('site')
-            : ($this->sites->isEmpty() || $this->sites->contains(fn ($site) => $site->locale == $defaultLocaleScope) ? $defaultLocaleScope : $this->sites->first()->locale);
+        $this->scopedLocale = ChiefSites::getInitialLocaleScope($this->sites->pluck('locale')->all());
     }
 
     public function getListeners()

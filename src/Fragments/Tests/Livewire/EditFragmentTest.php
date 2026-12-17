@@ -4,6 +4,7 @@ namespace Thinktomorrow\Chief\Fragments\Tests\Livewire;
 
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Thinktomorrow\Chief\Fragments\App\Actions\MoveFragment;
 use Thinktomorrow\Chief\Fragments\ContextOwner;
 use Thinktomorrow\Chief\Fragments\Fragment;
@@ -13,6 +14,7 @@ use Thinktomorrow\Chief\Fragments\Tests\FragmentTestHelpers;
 use Thinktomorrow\Chief\Fragments\Tests\Stubs\MoveContainerStub;
 use Thinktomorrow\Chief\Fragments\UI\Livewire\Context\ContextDto;
 use Thinktomorrow\Chief\Fragments\UI\Livewire\Fragment\EditFragment;
+use Thinktomorrow\Chief\Sites\ChiefSites;
 use Thinktomorrow\Chief\Tests\ChiefTestCase;
 use Thinktomorrow\Chief\Tests\Shared\Fakes\FragmentFakes\SnippetStub;
 use Thinktomorrow\Chief\Tests\Shared\Fakes\Hero;
@@ -56,6 +58,93 @@ class EditFragmentTest extends ChiefTestCase
             ->assertSet('locales', ['nl', 'en'])
             ->assertSet('scopedLocale', 'nl')
             ->assertSet('form.custom', 'initial value');
+    }
+
+    public function test_it_renders_the_filled_french_input_without_a_toggle_in_a_french_only_context(): void
+    {
+        $this->configureDutchAndFrenchSites();
+        $context = FragmentTestHelpers::createContext($this->model, ['fr'], ['fr']);
+        $fragment = FragmentTestHelpers::createAndAttachFragment(SnippetStub::class, $context->id, data: [
+            'title_trans' => ['fr' => 'Titre du fragment'],
+        ]);
+
+        $this->openFragmentInContext($context, $fragment, 'fr')
+            ->assertSeeHtml('name="title_trans[fr]"')
+            ->assertSeeHtml('value="Titre du fragment"')
+            ->assertDontSeeHtml('wire:key="form-site-toggle-fr"')
+            ->assertDontSeeHtml('name="title_trans[nl]"');
+    }
+
+    public function test_it_can_switch_locale_in_a_bilingual_fragment_sidebar(): void
+    {
+        $this->configureDutchAndFrenchSites();
+        $context = FragmentTestHelpers::createContext($this->model, ['nl', 'fr'], ['nl', 'fr']);
+        $fragment = FragmentTestHelpers::createAndAttachFragment(SnippetStub::class, $context->id, data: [
+            'title_trans' => ['nl' => 'Nederlandse titel', 'fr' => 'Titre du fragment'],
+        ]);
+
+        $this->openFragmentInContext($context, $fragment, 'nl')
+            ->assertSeeHtml('wire:key="form-site-toggle-nl"')
+            ->assertSeeHtml('wire:key="form-site-toggle-fr"')
+            ->call('onScopedToLocale', 'fr')
+            ->assertSet('scopedLocale', 'fr')
+            ->assertSet('form.title_trans.fr', 'Titre du fragment')
+            ->assertSet('form.title_trans.nl', 'Nederlandse titel');
+    }
+
+    #[DataProvider('fragmentSharingCases')]
+    public function test_it_preserves_the_dutch_translation_when_saving_from_a_french_only_sidebar(bool $shared): void
+    {
+        $this->configureDutchAndFrenchSites();
+        $context = FragmentTestHelpers::createContext($this->model, ['fr'], ['fr']);
+        $fragment = FragmentTestHelpers::createAndAttachFragment(SnippetStub::class, $context->id, data: [
+            'title_trans' => ['nl' => 'Nederlandse titel', 'fr' => 'Titre du fragment'],
+        ]);
+
+        if ($shared) {
+            $otherPage = $this->setUpAndCreateArticle(['allowed_sites' => ['nl']], withSetup: false);
+            $otherContext = FragmentTestHelpers::createContext($otherPage, ['nl'], ['nl']);
+            FragmentTestHelpers::attachFragment($otherContext->id, $fragment->getFragmentId());
+        }
+
+        $this->openFragmentInContext($context, $fragment, 'fr')
+            ->set('form.title_trans.fr', 'Titre modifié')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertDispatched('fragment-updated-xxx');
+
+        $saved = FragmentTestHelpers::findFragment($fragment->getFragmentId())->getFragmentModel();
+
+        $this->assertSame('Titre modifié', $saved->dynamic('title_trans', 'fr'));
+        $this->assertSame('Nederlandse titel', $saved->dynamic('title_trans', 'nl'));
+    }
+
+    public static function fragmentSharingCases(): array
+    {
+        return [
+            'unshared fragment' => [false],
+            'shared fragment' => [true],
+        ];
+    }
+
+    private function configureDutchAndFrenchSites(): void
+    {
+        config()->set('chief.sites', [['locale' => 'nl'], ['locale' => 'fr']]);
+        ChiefSites::clearCache();
+        app()->setLocale('nl');
+    }
+
+    private function openFragmentInContext(ContextModel $context, Fragment $fragment, string $locale): Testable
+    {
+        return Livewire::test(EditFragment::class, [
+            'context' => ContextDto::fromContext($context, $this->model->modelReference(), 'ownerLabel', 'ownerAdminUrl'),
+            'parentComponentId' => 'xxx',
+            'model' => $this->model,
+        ])->call('open', [
+            'fragmentId' => $fragment->getFragmentId(),
+            'locales' => $context->getAllowedSites(),
+            'scopedLocale' => $locale,
+        ]);
     }
 
     public function test_component_renders_for_non_localized_fragment()

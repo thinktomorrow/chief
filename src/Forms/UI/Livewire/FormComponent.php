@@ -26,7 +26,9 @@ class FormComponent extends Component
         $this->modelReference = $model->modelReference();
         $this->form = $form;
 
-        $this->scopedLocale = ChiefSites::getLocaleScope();
+        $this->scopedLocale = ChiefSites::getInitialLocaleScope(
+            $model instanceof HasAllowedSites ? $model->getAllowedSites() : ChiefSites::locales(),
+        );
 
         $this->setMemoizedModel($model);
     }

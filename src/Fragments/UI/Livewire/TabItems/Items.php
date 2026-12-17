@@ -19,12 +19,13 @@ abstract class Items extends Component
     protected function mountItems(array $locales, ?string $activeItemId = null)
     {
         $this->locales = $locales;
+        $scopedLocale = ChiefSites::getInitialLocaleScope($locales);
 
         if ($activeItemId) {
             $this->activeItemId = $activeItemId;
-            $this->scopedLocale = ChiefSites::getLocaleScope();
+            $this->scopedLocale = $scopedLocale;
         } else {
-            $this->onScopedToLocale(ChiefSites::getLocaleScope());
+            $this->onScopedToLocale($scopedLocale);
         }
     }
 

@@ -3,6 +3,8 @@
 namespace Thinktomorrow\Chief\Sites\Tests\Unit;
 
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Thinktomorrow\Chief\Admin\Users\LocaleScope;
 use Thinktomorrow\Chief\Sites\ChiefSites;
 use Thinktomorrow\Chief\Tests\ChiefTestCase;
 
@@ -162,6 +164,33 @@ class ChiefSitesUnitTest extends ChiefTestCase
         }
 
         $this->assertEquals(['nl', 'fr'], $locales);
+    }
+
+    #[DataProvider('initialLocaleScopeCases')]
+    public function test_it_resolves_the_initial_locale_scope(array $allowedSites, ?string $requestedSite, string $expected): void
+    {
+        config()->set('chief.sites', [['locale' => 'nl'], ['locale' => 'fr'], ['locale' => 'en']]);
+        ChiefSites::clearCache();
+        app(LocaleScope::class)->set('en');
+
+        if ($requestedSite !== null) {
+            request()->query->set('site', $requestedSite);
+        }
+
+        $this->assertSame($expected, ChiefSites::getInitialLocaleScope($allowedSites));
+        $this->assertSame('en', ChiefSites::getLocaleScope());
+    }
+
+    public static function initialLocaleScopeCases(): array
+    {
+        return [
+            'allowed query site takes precedence' => [['fr', 'en'], 'fr', 'fr'],
+            'allowed preference takes precedence over site order' => [['nl', 'en'], null, 'en'],
+            'disallowed query site falls back to allowed preference' => [['fr', 'en'], 'nl', 'en'],
+            'fallback follows configured site order' => [['fr', 'nl'], null, 'nl'],
+            'unconfigured sites are ignored' => [['de', 'fr'], 'de', 'fr'],
+            'no configured allowed site falls back to preference' => [['de'], null, 'en'],
+        ];
     }
 
     private function dummySiteConfig(array $overrides = []): array
