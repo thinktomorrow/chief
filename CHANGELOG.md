@@ -5,6 +5,8 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
 ## Unreleased
 
+## [0.10.38] - 2026-12-17
+
 - Fixed: 404 error page in Chief was not used and showed a broken frontend 404
 - Fixed: Page editors now show content from an allowed site as soon as they open, even when the editor's preferred
   site is unavailable for that page. The `?site=` parameter is only honored if the requested site is allowed.
