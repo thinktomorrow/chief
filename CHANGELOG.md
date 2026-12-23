@@ -5,6 +5,12 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
 ## Unreleased
 
+## [0.10.39] - 2026-12-23
+
+- Fixed: The admin translations page opens with Squanto's new metadata service, and the translation editor displays
+  configured section labels with a fallback to legacy labels.
+- Changed: Squanto 6.1.0 with new metadata via config file
+
 ## [0.10.38] - 2026-12-17
 
 - Fixed: 404 error page in Chief was not used and showed a broken frontend 404

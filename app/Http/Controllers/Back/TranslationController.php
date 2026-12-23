@@ -8,6 +8,7 @@ use Thinktomorrow\Squanto\Database\Application\CacheDatabaseLines;
 use Thinktomorrow\Squanto\Database\Application\UpdateDatabaseLine;
 use Thinktomorrow\Squanto\Database\DatabaseLinesRepository;
 use Thinktomorrow\Squanto\Manager\Http\ManagerController;
+use Thinktomorrow\Squanto\Manager\Metadata\ManagerMetadata;
 use Thinktomorrow\Squanto\Manager\Pages\LineViewModel;
 use Thinktomorrow\Squanto\Manager\Pages\PagesRepository;
 
@@ -26,8 +27,9 @@ class TranslationController extends ManagerController
         DatabaseLinesRepository $databaseLinesRepository,
         UpdateDatabaseLine $updateDatabaseLine,
         CacheDatabaseLines $cacheDatabaseLines,
+        ManagerMetadata $metadata,
     ) {
-        parent::__construct($pagesRepository, $databaseLinesRepository, $updateDatabaseLine, $cacheDatabaseLines);
+        parent::__construct($pagesRepository, $databaseLinesRepository, $updateDatabaseLine, $cacheDatabaseLines, $metadata);
 
         $this->pagesRepository = $pagesRepository;
         $this->databaseLinesRepository = $databaseLinesRepository;

@@ -66,6 +66,26 @@ class EditTranslationTest extends ChiefTestCase
             ->assertSee('E-mail afwijzing inschrijving');
     }
 
+    public function test_configured_section_label_takes_precedence_over_line_metadata(): void
+    {
+        config()->set('squanto.metadata.sections', [
+            'mails' => [
+                'registration-rejected' => ['label' => 'Ingestelde sectietitel'],
+            ],
+        ]);
+
+        DatabaseLine::create([
+            'key' => 'mails.registration-rejected.subject',
+            'values' => ['value' => ['nl' => 'Afwijzing inschrijving']],
+            'metadata' => ['section_label' => 'Oude sectietitel'],
+        ]);
+
+        $this->asAdmin()->get(route('squanto.edit', 'mails'))
+            ->assertOk()
+            ->assertSee('Ingestelde sectietitel')
+            ->assertDontSee('Oude sectietitel');
+    }
+
     public function test_admin_can_view_the_edit_form_for_a_namespaced_page_slug(): void
     {
         $this->skipWithoutNamespacedSquantoSupport();
