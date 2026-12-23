@@ -7,6 +7,7 @@ the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
 ## [0.10.39] - 2026-12-23
 
+- Fixed: vulnerability in character-count.js now avoids html parsing, just uses the plain text for char counting
 - Fixed: The admin translations page opens with Squanto's new metadata service, and the translation editor displays
   configured section labels with a fallback to legacy labels.
 - Changed: Squanto 6.1.0 with new metadata via config file
