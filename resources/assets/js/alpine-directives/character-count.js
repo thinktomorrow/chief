@@ -17,9 +17,7 @@ const CharacterCount = (config) => ({
         });
     },
     removeHTML(input) {
-        let tmp = document.createElement('div');
-        tmp.innerHTML = input;
-        return tmp.textContent || '';
+        return String(input ?? '');
     },
 });
 
